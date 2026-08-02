@@ -1,0 +1,497 @@
+{
+  "info": {
+    "name": "Free Proxy API",
+    "_postman_id": "f8e2a1b3-4c5d-6e7f-8a9b-0c1d2e3f4a5b",
+    "description": "Collection to test Free Proxy API endpoints.\n\nProviders: opencode, openrouter.\nCORS enabled for browser/extension access.\n\nSet the `base_url` variable to your server address (default: http://localhost:8080).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "CORS Preflight",
+      "request": {
+        "method": "OPTIONS",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "http://localhost:3000"
+          },
+          {
+            "key": "Access-Control-Request-Method",
+            "value": "POST"
+          },
+          {
+            "key": "Access-Control-Request-Headers",
+            "value": "Content-Type, Authorization"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v1/chat/completions",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "chat", "completions"]
+        },
+        "description": "Test CORS preflight (OPTIONS) returns correct headers for browser/extension access."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "",
+              "pm.test('CORS Allow-Origin header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});",
+              "",
+              "pm.test('CORS Allow-Methods header present', function () {",
+              "    var methods = pm.response.headers.get('Access-Control-Allow-Methods');",
+              "    pm.expect(methods).to.include('POST');",
+              "    pm.expect(methods).to.include('GET');",
+              "});",
+              "",
+              "pm.test('CORS Allow-Headers includes Content-Type', function () {",
+              "    var headers = pm.response.headers.get('Access-Control-Allow-Headers');",
+              "    pm.expect(headers).to.include('Content-Type');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        },
+        "description": "Check if the server is running and healthy."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has ok=true', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.ok).to.eql(true);",
+              "});",
+              "",
+              "pm.test('CORS header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "List Models",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/v1/models",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "models"]
+        },
+        "description": "Get the list of available models from all enabled providers (opencode, openrouter)."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response is a model list', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.object).to.eql('list');",
+              "    pm.expect(json.data).to.be.an('array');",
+              "});",
+              "",
+              "pm.test('At least one model returned', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.data.length).to.be.above(0);",
+              "});",
+              "",
+              "pm.test('CORS header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Completions - OpenCode (non-streaming)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"model\": \"opencode/gpt-4o-mini-free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Say hello in one sentence.\"\n    }\n  ],\n  \"stream\": false\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/chat/completions",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "chat", "completions"]
+        },
+        "description": "Send a chat completion request routed to OpenCode provider (non-streaming)."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has choices', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.choices).to.be.an('array');",
+              "    pm.expect(json.choices.length).to.be.above(0);",
+              "});",
+              "",
+              "pm.test('First choice has message content', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.choices[0].message.content).to.be.a('string');",
+              "});",
+              "",
+              "pm.test('CORS header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Completions - OpenCode (streaming)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"model\": \"opencode/gpt-4o-mini-free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Say hello in one sentence.\"\n    }\n  ],\n  \"stream\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/chat/completions",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "chat", "completions"]
+        },
+        "description": "Send a chat completion request routed to OpenCode provider (streaming via SSE)."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Content-Type is event-stream or json', function () {",
+              "    var ct = pm.response.headers.get('Content-Type');",
+              "    pm.expect(ct).to.match(/text\\/event-stream|application\\/json/);",
+              "});",
+              "",
+              "pm.test('CORS header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Completions - OpenRouter (non-streaming)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"model\": \"openrouter/free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Say hello in one sentence.\"\n    }\n  ],\n  \"stream\": false\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/chat/completions",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "chat", "completions"]
+        },
+        "description": "Send a chat completion request routed to OpenRouter provider (non-streaming). Requires OPENROUTER_API_KEY to be set on the server."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has choices', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.choices).to.be.an('array');",
+              "    pm.expect(json.choices.length).to.be.above(0);",
+              "});",
+              "",
+              "pm.test('CORS header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Completions - OpenRouter (streaming)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"model\": \"openrouter/free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Say hello in one sentence.\"\n    }\n  ],\n  \"stream\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/chat/completions",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "chat", "completions"]
+        },
+        "description": "Send a chat completion request routed to OpenRouter provider (streaming via SSE)."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Content-Type is event-stream or json', function () {",
+              "    var ct = pm.response.headers.get('Content-Type');",
+              "    pm.expect(ct).to.match(/text\\/event-stream|application\\/json/);",
+              "});",
+              "",
+              "pm.test('CORS header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Completions - OpenRouter specific free model",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"model\": \"deepseek/deepseek-r1:free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"What is 1+1? Answer briefly.\"\n    }\n  ],\n  \"stream\": false\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/chat/completions",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "chat", "completions"]
+        },
+        "description": "Send a chat completion using a specific free model on OpenRouter (model:free pattern)."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has choices', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.choices).to.be.an('array');",
+              "    pm.expect(json.choices.length).to.be.above(0);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Completions - Multi-turn conversation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"model\": \"opencode/gpt-4o-mini-free\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a helpful assistant.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"What is 2 + 2?\"\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": \"2 + 2 = 4.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Now multiply it by 3.\"\n    }\n  ],\n  \"stream\": false\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/chat/completions",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "chat", "completions"]
+        },
+        "description": "Test multi-turn conversation with system message, demonstrating context awareness."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has choices', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.choices).to.be.an('array');",
+              "    pm.expect(json.choices.length).to.be.above(0);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Completions - Disabled provider",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"model\": \"nonexistent-provider/model\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"stream\": false\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/chat/completions",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "chat", "completions"]
+        },
+        "description": "Test error handling when a provider is not enabled. Routes to openrouter if enabled, otherwise returns 400."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200 or 400', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+              "});",
+              "",
+              "pm.test('CORS header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "404 - Unknown endpoint",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/v1/unknown",
+          "host": ["{{base_url}}"],
+          "path": ["v1", "unknown"]
+        },
+        "description": "Test that unknown endpoints return 404 with CORS headers."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test('Error message returned', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.error.message).to.eql('Not found');",
+              "});",
+              "",
+              "pm.test('CORS header present', function () {",
+              "    pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}

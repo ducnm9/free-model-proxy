@@ -1,0 +1,9 @@
+{
+  "name": "free-proxy",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --max-semi-space-size=64 server.js"
+  }
+}
